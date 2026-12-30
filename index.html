@@ -89,15 +89,19 @@ article .due{font-size:12px;margin:0 0 6px}
 #tip[hidden]{display:none}
 .check{display:flex;gap:8px;align-items:center;margin-bottom:12px}.check input{width:auto;margin:0}
 @media(max-width:700px){#cal{width:100%}main:has(#cal:not([hidden])) #c1{display:none}}
+#arc{flex:1;min-width:0;border:0;z-index:2}#arc .scroll{padding:0 32px}#arcbtn{border:0}
+.acts{display:flex;gap:6px;margin-top:10px}article .acts button{position:static;border-color:var(--line);padding:4px 10px}
+@media(max-width:700px){#arc{width:100%}#arc .scroll{padding:0 18px}main:has(#arc:not([hidden])) #c1{display:none}}
 </style>
 </head>
 <body>
 <main>
 <section id="c1"><header>Tópicos<button class="plus" data-a="newtopic" aria-label="Novo tópico">+</button></header><div class="scroll"></div>
-<footer><button class="item" data-a="cal" id="calbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2zM3 10h18M8 3v4M16 3v4"/></svg><span>Calendário</span></button><div id="status" role="status">Carregando…</div><button data-a="backup">Backup</button> <button id="out" type="button">Sair</button></footer></section>
+<footer><button class="item" data-a="arc" id="arcbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><span>Concluídas</span></button><button class="item" data-a="cal" id="calbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2zM3 10h18M8 3v4M16 3v4"/></svg><span>Calendário</span></button><div id="status" role="status">Carregando…</div><button data-a="backup">Backup</button> <button id="out" type="button">Sair</button></footer></section>
 <section id="c2" hidden><header><span></span><button class="plus" data-a="newsub" aria-label="Novo assunto">+</button><button class="x" data-a="close2" aria-label="Fechar coluna">×</button></header><div class="scroll"></div></section>
 <section id="c3" hidden><header><span></span><button class="plus" data-a="newblock" aria-label="Nova diretriz">+</button><button class="x" data-a="close3" aria-label="Fechar coluna">×</button></header><div class="scroll"></div></section>
 <section id="cal" hidden><header><span></span><button class="x" data-a="prev" aria-label="Mês anterior">‹</button><button class="x" data-a="next" aria-label="Próximo mês">›</button><button class="x" data-a="closecal" aria-label="Fechar calendário">×</button></header><div class="scroll"></div></section>
+<section id="arc" hidden><header><span>Tarefas concluídas</span><button class="x" data-a="closearc" aria-label="Fechar">×</button></header><div class="scroll"></div></section>
 </main>
 <div id="tip" hidden></div>
 <dialog></dialog>
@@ -133,7 +137,7 @@ const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]||I
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const br=v=>v.split('-').reverse().join('/');
 const late=v=>v<iso(new Date()), soon=v=>{const d=new Date();d.setDate(d.getDate()+7);return v<=iso(d)};
-const pending=subs=>subs.flatMap(x=>x.blocks).filter(b=>b.due&&!b.done).map(b=>b.due).sort();
+const pending=subs=>subs.flatMap(x=>x.blocks).filter(b=>b.due&&!b.done&&!b.cancelled).map(b=>b.due).sort();
 function mark(a,o){
   const d=pending(a==='pickT'?o.subs:[o])[0]; if(!d)return'';
   const t=late(d)?'Atrasada':soon(d)?'Entrega próxima':'Entrega '+br(d).slice(0,5), c=soon(d)?'tag warn':'tag';
@@ -145,7 +149,7 @@ function show(id,on){const el=$(id);if(on&&el.hidden){el.classList.remove('open'
 let calOn=false, month=new Date(new Date().getFullYear(),new Date().getMonth(),1);
 function drawCal(){
   const y=month.getFullYear(), m=month.getMonth(), now=iso(new Date());
-  const all=topics.flatMap(t=>t.subs.flatMap(x=>x.blocks.filter(b=>b.due).map(b=>({t,x,b}))));
+  const all=topics.flatMap(t=>t.subs.flatMap(x=>x.blocks.filter(b=>b.due&&!b.done&&!b.cancelled).map(b=>({t,x,b}))));
   $('#cal header span').textContent=month.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase());
   let h=['D','S','T','Q','Q','S','S'].map(d=>`<small>${d}</small>`).join('')+'<span></span>'.repeat(month.getDay());
   for(let d=1;d<=new Date(y,m+1,0).getDate();d++){const k=iso(new Date(y,m,d));
@@ -157,17 +161,23 @@ const tip=$('#tip');
 function showTip(e){const d=e.target.closest?.('[data-tip]');tip.hidden=!d;if(!d)return;tip.textContent=d.dataset.tip;
   const r=d.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(r.left-20,innerWidth-tip.offsetWidth-8))+'px';tip.style.top=r.bottom+6+'px'}
 main.addEventListener('mouseover',showTip); main.addEventListener('focusin',showTip);
+let arcOn=false;
+function drawArc(){
+  const all=topics.flatMap(t=>t.subs.flatMap(x=>x.blocks.map((b,i)=>({t,x,b,i})).filter(o=>o.b.done||o.b.cancelled))).sort((a,b)=>(b.b.closed||'').localeCompare(a.b.closed||''));
+  $('#arc .scroll').innerHTML=all.map(({t,x,b,i})=>`<article><h2>${esc(b.title)}</h2><small>${b.cancelled?'Cancelada':'Concluída'}${b.closed?' em '+br(b.closed):''} · ${esc(t.name)} › ${esc(x.name)}${b.due?' · entrega '+br(b.due):''}${b.created?' · criada em '+br(b.created):''}</small><p>${esc(b.text)}</p><div class="acts"><button data-a="reopen" data-t="${esc(t.id)}" data-s="${esc(x.id)}" data-i="${i}">Reabrir</button></div></article>`).join('')||'<div class="empty">Nenhuma tarefa concluída ou cancelada.</div>';
+}
+function close_(el,key){const t=byT(T);Object.assign(byS(T,S).blocks[+el.dataset.i],{[key]:true,closed:iso(new Date())});save([t])}
 function render(){
   if(!topic()){T=null;S=null}
   const t=topic(); if(!current())S=null;
   const s=current();
-  show('#c2',t&&!calOn); show('#c3',s&&!calOn); show('#cal',calOn); tip.hidden=true; if(calOn)drawCal();
+  show('#c2',t&&!calOn&&!arcOn); show('#c3',s&&!calOn&&!arcOn); show('#cal',calOn); show('#arc',arcOn); if(arcOn)drawArc(); $('#arcbtn').setAttribute('aria-current',arcOn); tip.hidden=true; if(calOn)drawCal();
   $('#calbtn').setAttribute('aria-current',calOn);
   $('#c2 header span').textContent=t?.name||''; $('#c3 header span').textContent=s?.name||'';
   
   fill('#c1',topics.map(o=>item('pickT',o,T,'topic')).join(''));
   fill('#c2',t?.subs.map(o=>item('pickS',o,S,'sub')).join('')||'<div class="empty">Toque no + para criar um assunto.</div>');
-  fill('#c3',s?.blocks.map((b,i)=>`<article><h2>${esc(b.title)}</h2>${b.due?`<div class="due ${!b.done&&soon(b.due)?'warn':''}">Entrega ${br(b.due)}${b.done?' · concluída':late(b.due)?' · atrasada':''}</div>`:''}<p>${esc(b.text)}</p>${b.created?`<small>Criada em ${br(b.created)}</small>`:''}<button data-a="block" data-i="${i}">Editar</button></article>`).join('')||`<div class="empty">${s?'Nada aqui ainda. Toque no + para escrever a primeira diretriz.':'Crie um assunto na coluna ao lado.'}</div>`);
+  fill('#c3',s?.blocks.map((b,i)=>b.done||b.cancelled?'':`<article><h2>${esc(b.title)}</h2>${b.due?`<div class="due ${!b.done&&soon(b.due)?'warn':''}">Entrega ${br(b.due)}${b.done?' · concluída':late(b.due)?' · atrasada':''}</div>`:''}<p>${esc(b.text)}</p>${b.created?`<small>Criada em ${br(b.created)}</small>`:''}${b.due?`<div class="acts"><button data-a="finish" data-i="${i}">✓ Concluir</button><button data-a="cancel" data-i="${i}">Cancelar tarefa</button></div>`:''}<button data-a="block" data-i="${i}">Editar</button></article>`).join('')||`<div class="empty">${s?'Nada aqui ainda. Toque no + para escrever a primeira diretriz.':'Crie um assunto na coluna ao lado.'}</div>`);
 }
 
 async function save(changed=[],removed){
@@ -187,7 +197,7 @@ function open(title,html,buttons){
 // salva enquanto a pessoa digita, e de novo ao fechar a janela
 function editor(title,name,text,apply,onDel,onUp,icon,meta){
   const pick=icon?`<div class="icons" role="radiogroup" aria-label="Ícone">${Object.keys(ICONS).map(k=>`<label title="${k}"><input type="radio" name="i" value="${k}" aria-label="${k}" ${k===icon?'checked':''}>${svg(k)}</label>`).join('')}</div>`:'';
-  const f=open(title,`<input name="n" maxlength="120" placeholder="${text===null?'Nome':'Título'}" aria-label="Nome" value="${esc(name)}">`+pick+(text===null?'':`<textarea name="x" placeholder="Diretriz" aria-label="Diretriz">${esc(text)}</textarea>`)+(meta?`<label>Data de entrega (opcional)<input type="date" name="due" value="${esc(meta.due)}"></label><label class="check"><input type="checkbox" name="done" ${meta.done?'checked':''}>Concluída</label>`:''),
+  const f=open(title,`<input name="n" maxlength="120" placeholder="${text===null?'Nome':'Título'}" aria-label="Nome" value="${esc(name)}">`+pick+(text===null?'':`<textarea name="x" placeholder="Diretriz" aria-label="Diretriz">${esc(text)}</textarea>`)+(meta?`<label>Data de entrega (opcional)<input type="date" name="due" value="${esc(meta.due)}"></label>`:''),
     `${onDel?'<button type="button" class="del">Excluir</button>':''}${onUp?'<button type="button" class="up">Mover para cima</button>':''}<span class="note" role="status">Salva sozinho</span><button class="ok">Fechar</button>`);
   let timer, gone=false, last=JSON.stringify([name,icon||text||'',meta?.due||'',!!meta?.done]);
   const commit=()=>{clearTimeout(timer);if(gone)return;const x=icon?f.i.value:f.x?.value||'',n=f.n.value.trim()||(f.x&&(x.trim()||f.due?.value)?'Sem título':'');
@@ -216,15 +226,18 @@ function editSub(isNew){
 }
 function editBlock(i){
   const tid=T, sid=S, isNew=i<0, b=byS(tid,sid).blocks[i]; let k=isNew?byS(tid,sid).blocks.length:i;
-  editor(isNew?'Nova diretriz':'Editar diretriz',b?.title||'',b?.text||'',(title,text,m)=>{const l=byS(tid,sid).blocks, created=l[k]?l[k].created:iso(new Date());l[k]={title,text,...m,created};return[byT(tid)]},
+  editor(isNew?'Nova diretriz':'Editar diretriz',b?.title||'',b?.text||'',(title,text,m)=>{const l=byS(tid,sid).blocks, created=l[k]?l[k].created:iso(new Date());l[k]={...l[k],title,text,due:m.due,created};return[byT(tid)]},
     !isNew&&(()=>{byS(tid,sid).blocks.splice(k,1);save([byT(tid)])}),
-    !isNew&&i>0&&(()=>{up(byS(tid,sid).blocks,k);save([byT(tid)])}), undefined, {due:b?.due||'',done:b?.done});
+    !isNew&&i>0&&(()=>{const l=byS(tid,sid).blocks;let p=k-1;while(p>=0&&(l[p].done||l[p].cancelled))p--;if(p>=0)[l[p],l[k]]=[l[k],l[p]];save([byT(tid)])}), undefined, {due:b?.due||'',done:b?.done});
 }
 const actions={
-  cal:()=>{calOn=!calOn;T=S=null;render()}, closecal:()=>{calOn=false;render()},
+  arc:()=>{arcOn=!arcOn;calOn=false;T=S=null;render()}, closearc:()=>{arcOn=false;render()},
+  finish:el=>close_(el,'done'), cancel:el=>close_(el,'cancelled'),
+  reopen:el=>{const {t,s:sid,i}=el.dataset, b=byS(t,sid).blocks[+i];delete b.done;delete b.cancelled;delete b.closed;save([byT(t)])},
+  cal:()=>{arcOn=false;calOn=!calOn;T=S=null;render()}, closecal:()=>{calOn=false;render()},
   prev:()=>{month.setMonth(month.getMonth()-1);render()}, next:()=>{month.setMonth(month.getMonth()+1);render()},
   go:el=>{calOn=false;T=el.dataset.id;S=el.dataset.sub;render();main.scrollLeft=main.scrollWidth},
-  pickT:el=>{calOn=false;T=T===el.dataset.id?null:el.dataset.id;S=null;render()},
+  pickT:el=>{calOn=arcOn=false;T=T===el.dataset.id?null:el.dataset.id;S=null;render()},
   close2:()=>{T=S=null;render()}, close3:()=>{S=null;render()},
   pickS:el=>{S=S===el.dataset.id?null:el.dataset.id;render();main.scrollLeft=main.scrollWidth},
   newtopic:()=>editTopic(true), topic:()=>editTopic(),
@@ -236,7 +249,7 @@ const actions={
       for(const t of list){const i=topics.findIndex(x=>x.id===t.id);i<0?topics.push(t):topics[i]=t}save(list)}catch(e){status('Backup inválido. Nada foi alterado.')}}}
 };
 main.onclick=e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;
-  if(!ready&&!['pickT','pickS','close2','close3','backup','cal','closecal','prev','next','go'].includes(a)){status('Edição indisponível: sem conexão com o salvamento.');return}
+  if(!ready&&!['pickT','pickS','close2','close3','backup','cal','closecal','prev','next','go','arc','closearc'].includes(a)){status('Edição indisponível: sem conexão com o salvamento.');return}
   actions[a](el)};
 let w;addEventListener('resize',()=>{clearTimeout(w);w=setTimeout(render,150)});
 document.fonts?.ready.then(render);
