@@ -73,15 +73,33 @@ header span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-spac
 main:has(#c2:not([hidden])) #c1,main:has(#c3:not([hidden])) #c2{display:none}
 .item{min-height:44px}.plus,.x,.more{min-width:44px;min-height:44px}
 input,textarea{font-size:16px}dialog{max-height:85dvh}}
+#c2{width:290px}#cal{flex:1;min-width:0;border:0;z-index:2}
+#calbtn{margin-bottom:8px;color:var(--ink);font-size:14px;border:0}
+.nm{flex:1;min-width:0;overflow-wrap:anywhere}small{display:block;font-size:11px;color:var(--mute);font-weight:400}
+.tag{font-size:11px;color:var(--mute);white-space:nowrap}.warn{color:#a8620a}
+article .due{font-size:12px;margin:0 0 6px}
+.cal{max-width:460px;margin:20px auto;padding:0 14px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.day{min-height:56px;border-radius:8px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;font-size:12px}
+.day.today{background:var(--sel);font-weight:600}.day b{font-weight:inherit}
+.grid button.dot{width:14px;height:10px;padding:0;border:0;display:flex;align-items:center;justify-content:center}
+.dot::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ink)}
+.dot.warn::before{background:#c47a14}.dot.done::before{background:none;border:1px solid var(--mute)}
+#tip{position:fixed;z-index:8;max-width:240px;background:var(--ink);color:var(--bg);font-size:12px;padding:6px 10px;border-radius:7px;pointer-events:none}
+#tip[hidden]{display:none}
+.check{display:flex;gap:8px;align-items:center;margin-bottom:12px}.check input{width:auto;margin:0}
+@media(max-width:700px){#cal{width:100%}main:has(#cal:not([hidden])) #c1{display:none}}
 </style>
 </head>
 <body>
 <main>
 <section id="c1"><header>Tópicos<button class="plus" data-a="newtopic" aria-label="Novo tópico">+</button></header><div class="scroll"></div>
-<footer><div id="status" role="status">Carregando…</div><button data-a="backup">Backup</button> <button id="out" type="button">Sair</button></footer></section>
+<footer><button class="item" data-a="cal" id="calbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2zM3 10h18M8 3v4M16 3v4"/></svg><span>Calendário</span></button><div id="status" role="status">Carregando…</div><button data-a="backup">Backup</button> <button id="out" type="button">Sair</button></footer></section>
 <section id="c2" hidden><header><span></span><button class="plus" data-a="newsub" aria-label="Novo assunto">+</button><button class="x" data-a="close2" aria-label="Fechar coluna">×</button></header><div class="scroll"></div></section>
 <section id="c3" hidden><header><span></span><button class="plus" data-a="newblock" aria-label="Nova diretriz">+</button><button class="x" data-a="close3" aria-label="Fechar coluna">×</button></header><div class="scroll"></div></section>
+<section id="cal" hidden><header><span></span><button class="x" data-a="prev" aria-label="Mês anterior">‹</button><button class="x" data-a="next" aria-label="Próximo mês">›</button><button class="x" data-a="closecal" aria-label="Fechar calendário">×</button></header><div class="scroll"></div></section>
 </main>
+<div id="tip" hidden></div>
 <dialog></dialog>
 <div id="login" hidden><form><h1>Guia de Trabalho</h1><input type="email" name="email" placeholder="E-mail" aria-label="E-mail" autocomplete="username" required><input type="password" name="password" placeholder="Senha" aria-label="Senha" autocomplete="current-password" minlength="6" required><button>Entrar</button><button type="button" id="mode">Criar conta</button><p role="alert"></p></form></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -112,19 +130,44 @@ function fill(id,html){
 }
 const ICONS={folder:'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z',camera:'M7 3h10a4 4 0 014 4v10a4 4 0 01-4 4H7a4 4 0 01-4-4V7a4 4 0 014-4zM12 8a4 4 0 100 8 4 4 0 000-8zM17 7h.01',briefcase:'M4 8h16v11H4zM9 8V5h6v3M4 13h16',chat:'M21 12a8 8 0 01-12 7l-5 1 1-5a8 8 0 1116-3z',play:'M8 5l11 7-11 7z',book:'M5 4h14v16H7a2 2 0 01-2-2zM5 18a2 2 0 012-2h12',chart:'M5 20V11M12 20V4M19 20v-6',star:'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.2 6-5.500-3-5.500 3 1.2-6-4.500-4.200 6.100-.8z',bulb:'M9 18h6M10 21h4M12 3a6 6 0 00-3 11v1h6v-1a6 6 0 00-3-11z',target:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8a4 4 0 100 8 4 4 0 000-8z'};
 const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]||ICONS.folder}"/></svg>`;
-const item=(a,o,cur,edit)=>`<div class="line"><button class="item" data-a="${a}" data-id="${esc(o.id)}" aria-current="${o.id===cur}">${a==='pickT'?svg(o.icon):''}<span>${esc(o.name)}</span></button>${o.id===cur?`<button class="more" data-a="${edit}" aria-label="Editar ${esc(o.name)}">⋯</button>`:''}</div>`;
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const br=v=>v.split('-').reverse().join('/');
+const late=v=>v<iso(new Date()), soon=v=>{const d=new Date();d.setDate(d.getDate()+7);return v<=iso(d)};
+const pending=subs=>subs.flatMap(x=>x.blocks).filter(b=>b.due&&!b.done).map(b=>b.due).sort();
+function mark(a,o){
+  const d=pending(a==='pickT'?o.subs:[o])[0]; if(!d)return'';
+  const t=late(d)?'Atrasada':soon(d)?'Entrega próxima':'Entrega '+br(d).slice(0,5), c=soon(d)?'tag warn':'tag';
+  return a==='pickT'?`<span class="${c}" title="${t}"><svg viewBox="0 0 24 24" role="img" aria-label="${t}"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 8v5M12 16h.01"/></svg></span>`:`<span class="${c}">${t}</span>`;
+}
+const item=(a,o,cur,edit)=>`<div class="line"><button class="item" data-a="${a}" data-id="${esc(o.id)}" aria-current="${o.id===cur}">${a==='pickT'?svg(o.icon):''}<span class="nm">${esc(o.name)}${a==='pickS'&&o.created?`<small>Criado em ${br(o.created)}</small>`:''}</span>${mark(a,o)}</button>${o.id===cur?`<button class="more" data-a="${edit}" aria-label="Editar ${esc(o.name)}">⋯</button>`:''}</div>`;
 const topic=()=>topics.find(t=>t.id===T), current=()=>topic()?.subs.find(s=>s.id===S);
 function show(id,on){const el=$(id);if(on&&el.hidden){el.classList.remove('open');void el.offsetWidth;el.classList.add('open')}el.hidden=!on}
+let calOn=false, month=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+function drawCal(){
+  const y=month.getFullYear(), m=month.getMonth(), now=iso(new Date());
+  const all=topics.flatMap(t=>t.subs.flatMap(x=>x.blocks.filter(b=>b.due).map(b=>({t,x,b}))));
+  $('#cal header span').textContent=month.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase());
+  let h=['D','S','T','Q','Q','S','S'].map(d=>`<small>${d}</small>`).join('')+'<span></span>'.repeat(month.getDay());
+  for(let d=1;d<=new Date(y,m+1,0).getDate();d++){const k=iso(new Date(y,m,d));
+    h+=`<div class="day${k===now?' today':''}"><b>${d}</b>${all.filter(o=>o.b.due===k).map(({t,x,b})=>{const l=`${b.title} · ${t.name} › ${x.name}${b.done?' (concluída)':''}`;
+      return`<button class="dot${b.done?' done':soon(k)?' warn':''}" data-a="go" data-id="${esc(t.id)}" data-sub="${esc(x.id)}" data-tip="${esc(l)}" aria-label="${esc(l)}"></button>`}).join('')}</div>`}
+  $('#cal .scroll').innerHTML=`<div class="cal"><div class="grid">${h}</div></div>`;
+}
+const tip=$('#tip');
+function showTip(e){const d=e.target.closest?.('[data-tip]');tip.hidden=!d;if(!d)return;tip.textContent=d.dataset.tip;
+  const r=d.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(r.left-20,innerWidth-tip.offsetWidth-8))+'px';tip.style.top=r.bottom+6+'px'}
+main.addEventListener('mouseover',showTip); main.addEventListener('focusin',showTip);
 function render(){
   if(!topic()){T=null;S=null}
   const t=topic(); if(!current())S=null;
   const s=current();
-  show('#c2',t); show('#c3',s);
+  show('#c2',t&&!calOn); show('#c3',s&&!calOn); show('#cal',calOn); tip.hidden=true; if(calOn)drawCal();
+  $('#calbtn').setAttribute('aria-current',calOn);
   $('#c2 header span').textContent=t?.name||''; $('#c3 header span').textContent=s?.name||'';
   
   fill('#c1',topics.map(o=>item('pickT',o,T,'topic')).join(''));
   fill('#c2',t?.subs.map(o=>item('pickS',o,S,'sub')).join('')||'<div class="empty">Toque no + para criar um assunto.</div>');
-  fill('#c3',s?.blocks.map((b,i)=>`<article><h2>${esc(b.title)}</h2><p>${esc(b.text)}</p><button data-a="block" data-i="${i}">Editar</button></article>`).join('')||`<div class="empty">${s?'Nada aqui ainda. Toque no + para escrever a primeira diretriz.':'Crie um assunto na coluna ao lado.'}</div>`);
+  fill('#c3',s?.blocks.map((b,i)=>`<article><h2>${esc(b.title)}</h2>${b.due?`<div class="due ${!b.done&&soon(b.due)?'warn':''}">Entrega ${br(b.due)}${b.done?' · concluída':late(b.due)?' · atrasada':''}</div>`:''}<p>${esc(b.text)}</p>${b.created?`<small>Criada em ${br(b.created)}</small>`:''}<button data-a="block" data-i="${i}">Editar</button></article>`).join('')||`<div class="empty">${s?'Nada aqui ainda. Toque no + para escrever a primeira diretriz.':'Crie um assunto na coluna ao lado.'}</div>`);
 }
 
 async function save(changed=[],removed){
@@ -142,13 +185,14 @@ function open(title,html,buttons){
   dlg.showModal(); return dlg.firstChild;
 }
 // salva enquanto a pessoa digita, e de novo ao fechar a janela
-function editor(title,name,text,apply,onDel,onUp,icon){
+function editor(title,name,text,apply,onDel,onUp,icon,meta){
   const pick=icon?`<div class="icons" role="radiogroup" aria-label="Ícone">${Object.keys(ICONS).map(k=>`<label title="${k}"><input type="radio" name="i" value="${k}" aria-label="${k}" ${k===icon?'checked':''}>${svg(k)}</label>`).join('')}</div>`:'';
-  const f=open(title,`<input name="n" maxlength="120" placeholder="${text===null?'Nome':'Título'}" aria-label="Nome" value="${esc(name)}">`+pick+(text===null?'':`<textarea name="x" placeholder="Diretriz" aria-label="Diretriz">${esc(text)}</textarea>`),
+  const f=open(title,`<input name="n" maxlength="120" placeholder="${text===null?'Nome':'Título'}" aria-label="Nome" value="${esc(name)}">`+pick+(text===null?'':`<textarea name="x" placeholder="Diretriz" aria-label="Diretriz">${esc(text)}</textarea>`)+(meta?`<label>Data de entrega (opcional)<input type="date" name="due" value="${esc(meta.due)}"></label><label class="check"><input type="checkbox" name="done" ${meta.done?'checked':''}>Concluída</label>`:''),
     `${onDel?'<button type="button" class="del">Excluir</button>':''}${onUp?'<button type="button" class="up">Mover para cima</button>':''}<span class="note" role="status">Salva sozinho</span><button class="ok">Fechar</button>`);
-  let timer, gone=false, last=JSON.stringify([name,icon||text||'']);
-  const commit=()=>{clearTimeout(timer);if(gone)return;const x=icon?f.i.value:f.x?.value||'',n=f.n.value.trim()||(f.x&&x.trim()?'Sem título':'');
-    const now=JSON.stringify([n,x]);if(!n||now===last)return;last=now;save(apply(n,x))};
+  let timer, gone=false, last=JSON.stringify([name,icon||text||'',meta?.due||'',!!meta?.done]);
+  const commit=()=>{clearTimeout(timer);if(gone)return;const x=icon?f.i.value:f.x?.value||'',n=f.n.value.trim()||(f.x&&(x.trim()||f.due?.value)?'Sem título':'');
+    const due=f.due?.value||'', done=!!f.done?.checked;
+    const now=JSON.stringify([n,x,due,done]);if(!n||now===last)return;last=now;save(apply(n,x,{due,done}))};
   f.oninput=()=>{clearTimeout(timer);status('Salvando…');timer=setTimeout(commit,500)};
   f.onsubmit=commit; dlg.onclose=()=>{commit()};
   onpagehide=commit;
@@ -166,18 +210,21 @@ function editTopic(isNew){
 }
 function editSub(isNew){
   const tid=T, id=isNew?uid():S, i=byT(tid).subs.findIndex(x=>x.id===id);
-  editor(isNew?'Novo assunto':'Editar assunto',isNew?'':byS(tid,id).name,null,n=>{let o=byS(tid,id);if(!o){o={id,blocks:[]};byT(tid).subs.push(o);S=id}o.name=n;return[byT(tid)]},
+  editor(isNew?'Novo assunto':'Editar assunto',isNew?'':byS(tid,id).name,null,n=>{let o=byS(tid,id);if(!o){o={id,blocks:[],created:iso(new Date())};byT(tid).subs.push(o);S=id}o.name=n;return[byT(tid)]},
     !isNew&&(()=>{byT(tid).subs.splice(i,1);save([byT(tid)])}),
     !isNew&&i>0&&(()=>{up(byT(tid).subs,i);save([byT(tid)])}));
 }
 function editBlock(i){
   const tid=T, sid=S, isNew=i<0, b=byS(tid,sid).blocks[i]; let k=isNew?byS(tid,sid).blocks.length:i;
-  editor(isNew?'Nova diretriz':'Editar diretriz',b?.title||'',b?.text||'',(title,text)=>{byS(tid,sid).blocks[k]={title,text};return[byT(tid)]},
+  editor(isNew?'Nova diretriz':'Editar diretriz',b?.title||'',b?.text||'',(title,text,m)=>{const l=byS(tid,sid).blocks, created=l[k]?l[k].created:iso(new Date());l[k]={title,text,...m,created};return[byT(tid)]},
     !isNew&&(()=>{byS(tid,sid).blocks.splice(k,1);save([byT(tid)])}),
-    !isNew&&i>0&&(()=>{up(byS(tid,sid).blocks,k);save([byT(tid)])}));
+    !isNew&&i>0&&(()=>{up(byS(tid,sid).blocks,k);save([byT(tid)])}), undefined, {due:b?.due||'',done:b?.done});
 }
 const actions={
-  pickT:el=>{T=T===el.dataset.id?null:el.dataset.id;S=null;render()},
+  cal:()=>{calOn=!calOn;T=S=null;render()}, closecal:()=>{calOn=false;render()},
+  prev:()=>{month.setMonth(month.getMonth()-1);render()}, next:()=>{month.setMonth(month.getMonth()+1);render()},
+  go:el=>{calOn=false;T=el.dataset.id;S=el.dataset.sub;render();main.scrollLeft=main.scrollWidth},
+  pickT:el=>{calOn=false;T=T===el.dataset.id?null:el.dataset.id;S=null;render()},
   close2:()=>{T=S=null;render()}, close3:()=>{S=null;render()},
   pickS:el=>{S=S===el.dataset.id?null:el.dataset.id;render();main.scrollLeft=main.scrollWidth},
   newtopic:()=>editTopic(true), topic:()=>editTopic(),
@@ -189,7 +236,7 @@ const actions={
       for(const t of list){const i=topics.findIndex(x=>x.id===t.id);i<0?topics.push(t):topics[i]=t}save(list)}catch(e){status('Backup inválido. Nada foi alterado.')}}}
 };
 main.onclick=e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;
-  if(!ready&&!['pickT','pickS','close2','close3','backup'].includes(a)){status('Edição indisponível: sem conexão com o salvamento.');return}
+  if(!ready&&!['pickT','pickS','close2','close3','backup','cal','closecal','prev','next','go'].includes(a)){status('Edição indisponível: sem conexão com o salvamento.');return}
   actions[a](el)};
 let w;addEventListener('resize',()=>{clearTimeout(w);w=setTimeout(render,150)});
 document.fonts?.ready.then(render);
