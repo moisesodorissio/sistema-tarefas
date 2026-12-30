@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guia de Trabalho</title>
+<meta name="claude:search" content="Guia de trabalho em três colunas para consultar e editar diretrizes. A pessoa escolhe um tópico, depois um item em uma lista que gira sem fim, e lê os blocos de orientação.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--side:#f7f6f2;--line:#eae8e2;--ink:#1f1e1d;--mute:#77756e;--sel:#edebe4;--hover:#f1f0ea;--accent:#1f1e1d;color-scheme:light}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.55 Inter,system-ui,sans-serif}
+main{display:flex;height:100%;overflow-x:auto}
+section{display:flex;flex-direction:column;flex:none;min-height:0;border-right:1px solid var(--line)}
+#c1{width:208px;background:var(--side)}
+#c2{width:240px}
+#c3{flex:1;min-width:300px;border:0}
+header{display:flex;align-items:center;justify-content:space-between;height:52px;flex:none;padding:0 12px 0 18px;border-bottom:1px solid var(--line);font-weight:600}
+.scroll{flex:1;overflow-y:auto;min-height:0;overflow-anchor:none;scrollbar-width:none}
+.set{padding:5px 10px;display:flex;flex-direction:column;gap:4px}
+button{font:inherit;color:inherit;background:none;border:1px solid transparent;border-radius:7px;cursor:pointer;padding:6px 10px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.item{text-align:left;width:100%;padding:11px 12px;flex:none;overflow-wrap:anywhere}
+.item:hover{background:var(--sel)}
+.item[aria-current=true]{background:var(--sel);border-color:var(--line);box-shadow:inset 3px 0 var(--accent);font-weight:500}
+.line{display:flex;gap:4px;flex:none}.line .item{flex:1;min-width:0}.more{color:var(--mute);padding:0 8px}
+.plus{font-size:22px;line-height:1;width:34px;height:34px;padding:0;flex:none;border-color:var(--line);color:var(--accent)}
+.note{margin-right:auto;align-self:center;font-size:12px;color:var(--mute)}
+#c3 .set{padding:0 32px}
+article{padding:22px 0;border-bottom:1px solid var(--line);max-width:620px;position:relative}
+article h2{font-size:17px;font-weight:600;letter-spacing:-.01em;margin-bottom:6px;padding-right:70px}
+article p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--mute);font-size:15px}
+article button{position:absolute;right:0;top:19px;color:var(--mute);font-size:13px}
+article button:hover{border-color:var(--line);color:var(--ink)}
+.empty{padding:22px 0;color:var(--mute)}
+footer{flex:none;padding:10px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+footer button{padding:4px 8px;border-color:var(--line);margin-top:6px}
+dialog{margin:auto;width:min(460px,92vw);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:20px}
+dialog::backdrop{background:#0006}
+dialog h3{font-size:15px;margin-bottom:12px}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--sel);border:1px solid var(--line);border-radius:7px;padding:9px 10px;margin-bottom:10px}
+textarea{min-height:150px;resize:vertical}
+.row{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.row .del{margin-right:auto;color:#d0453e}
+.row .ok{background:var(--accent);color:var(--bg);font-weight:500}
+@media(max-width:700px){#c1{width:132px}#c2{width:168px}#c3{min-width:88vw}#c3 .set{padding:0 18px}main{scroll-behavior:smooth}}
+section{position:relative;background:var(--bg)}
+#c1{z-index:3;background:var(--side)}#c2{z-index:2;background:#fcfbf9}#c3{z-index:1}
+section[hidden]{display:none}
+.open{animation:slide .28s cubic-bezier(.2,.7,.2,1)}
+@keyframes slide{from{transform:translateX(-100%);opacity:.4}}
+@media(prefers-reduced-motion:reduce){.open{animation:none}}
+.item{transition:background .12s;display:flex;align-items:center;gap:10px;padding:8px 10px;border:0}
+.item:hover{background:var(--hover)}
+.item[aria-current=true]{background:var(--sel);box-shadow:none;border:0}
+svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.plus{border:0;color:var(--mute);font-weight:400}.plus:hover,.x:hover,.more:hover{background:var(--hover)}
+.x{color:var(--mute);font-size:18px;padding:0;width:32px;height:32px;border:0}
+header span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icons{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}
+.icons input{position:absolute;opacity:0;width:1px}
+.icons label{padding:8px;border:1px solid var(--line);border-radius:8px;display:flex;cursor:pointer}
+.icons input:checked+svg{stroke-width:2.2}.icons label:has(:checked){background:var(--sel);border-color:var(--ink)}
+.icons label:has(:focus-visible){outline:2px solid var(--ink)}
+#login{position:fixed;inset:0;z-index:9;background:var(--side);display:flex}#login[hidden]{display:none}
+#login form{margin:auto;width:min(340px,90vw);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:24px}
+#login h1{font-size:17px;margin-bottom:14px}#login button{width:100%;background:var(--ink);color:var(--bg)}#login p{margin-top:10px;color:var(--mute);font-size:13px}
+#login #mode{background:none;color:var(--mute);margin-top:6px}
+@media(max-width:700px){
+#c1,#c2,#c3{width:100%;min-width:0;flex:1;border:0}
+main:has(#c2:not([hidden])) #c1,main:has(#c3:not([hidden])) #c2{display:none}
+.item{min-height:44px}.plus,.x,.more{min-width:44px;min-height:44px}
+input,textarea{font-size:16px}dialog{max-height:85dvh}}
+</style>
+</head>
+<body>
+<main>
+<section id="c1"><header>Tópicos<button class="plus" data-a="newtopic" aria-label="Novo tópico">+</button></header><div class="scroll"></div>
+<footer><div id="status" role="status">Carregando…</div><button data-a="backup">Backup</button> <button id="out" type="button">Sair</button></footer></section>
+<section id="c2" hidden><header><span></span><button class="plus" data-a="newsub" aria-label="Novo assunto">+</button><button class="x" data-a="close2" aria-label="Fechar coluna">×</button></header><div class="scroll"></div></section>
+<section id="c3" hidden><header><span></span><button class="plus" data-a="newblock" aria-label="Nova diretriz">+</button><button class="x" data-a="close3" aria-label="Fechar coluna">×</button></header><div class="scroll"></div></section>
+</main>
+<dialog></dialog>
+<div id="login" hidden><form><h1>Guia de Trabalho</h1><input type="email" name="email" placeholder="E-mail" aria-label="E-mail" autocomplete="username" required><input type="password" name="password" placeholder="Senha" aria-label="Senha" autocomplete="current-password" minlength="6" required><button>Entrar</button><button type="button" id="mode">Criar conta</button><p role="alert"></p></form></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const $=s=>document.querySelector(s), main=$('main'), dlg=$('dialog');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const sub=(name,blocks=[])=>({id:uid(),name,blocks:blocks.map(([title,text])=>({title,text}))});
+const defaults=[{id:'instagram',name:'Instagram',icon:'camera',order:0,subs:[
+ sub('Carrossel'),
+ ...['Reel','Imagem Única','Stories','Highlights','Fixos','Boas práticas','Analytics'].map(n=>sub(n))]},
+ {id:'linkedin',name:'Linkedin',icon:'briefcase',order:1,subs:[]}];
+let topics=[], col=null, ready=false, isDefault=false, T, S;
+const status=t=>{$('#status').textContent=t;const n=$('dialog .note');if(n)n.textContent=t};
+
+function fill(id,html){
+  const box=$(id+' .scroll'), old=box.h?box.scrollTop%box.h:box.scrollTop, same=box.key===T+(id==='#c3'?S:'');
+  box.key=T+(id==='#c3'?S:'');
+  box.h=0; box.onscroll=null;
+  box.innerHTML='<div class="set">'+html+'</div>';
+  const set=box.firstChild, h=set.offsetHeight;
+  if(h<=box.clientHeight){box.scrollTop=0;return}
+  const before=set.cloneNode(true), after=set.cloneNode(true);
+  for(const c of [before,after]){c.setAttribute('aria-hidden','true');c.querySelectorAll('button').forEach(b=>b.tabIndex=-1)}
+  box.prepend(before); box.append(after); box.h=h;
+  box.scrollTop=h+(same?old:0);
+  box.onscroll=()=>{if(box.scrollTop<h*.5)box.scrollTop+=h;else if(box.scrollTop>h*1.5)box.scrollTop-=h};
+}
+const ICONS={folder:'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z',camera:'M7 3h10a4 4 0 014 4v10a4 4 0 01-4 4H7a4 4 0 01-4-4V7a4 4 0 014-4zM12 8a4 4 0 100 8 4 4 0 000-8zM17 7h.01',briefcase:'M4 8h16v11H4zM9 8V5h6v3M4 13h16',chat:'M21 12a8 8 0 01-12 7l-5 1 1-5a8 8 0 1116-3z',play:'M8 5l11 7-11 7z',book:'M5 4h14v16H7a2 2 0 01-2-2zM5 18a2 2 0 012-2h12',chart:'M5 20V11M12 20V4M19 20v-6',star:'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.2 6-5.500-3-5.500 3 1.2-6-4.500-4.200 6.100-.8z',bulb:'M9 18h6M10 21h4M12 3a6 6 0 00-3 11v1h6v-1a6 6 0 00-3-11z',target:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8a4 4 0 100 8 4 4 0 000-8z'};
+const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]||ICONS.folder}"/></svg>`;
+const item=(a,o,cur,edit)=>`<div class="line"><button class="item" data-a="${a}" data-id="${esc(o.id)}" aria-current="${o.id===cur}">${a==='pickT'?svg(o.icon):''}<span>${esc(o.name)}</span></button>${o.id===cur?`<button class="more" data-a="${edit}" aria-label="Editar ${esc(o.name)}">⋯</button>`:''}</div>`;
+const topic=()=>topics.find(t=>t.id===T), current=()=>topic()?.subs.find(s=>s.id===S);
+function show(id,on){const el=$(id);if(on&&el.hidden){el.classList.remove('open');void el.offsetWidth;el.classList.add('open')}el.hidden=!on}
+function render(){
+  if(!topic()){T=null;S=null}
+  const t=topic(); if(!current())S=null;
+  const s=current();
+  show('#c2',t); show('#c3',s);
+  $('#c2 header span').textContent=t?.name||''; $('#c3 header span').textContent=s?.name||'';
+  
+  fill('#c1',topics.map(o=>item('pickT',o,T,'topic')).join(''));
+  fill('#c2',t?.subs.map(o=>item('pickS',o,S,'sub')).join('')||'<div class="empty">Toque no + para criar um assunto.</div>');
+  fill('#c3',s?.blocks.map((b,i)=>`<article><h2>${esc(b.title)}</h2><p>${esc(b.text)}</p><button data-a="block" data-i="${i}">Editar</button></article>`).join('')||`<div class="empty">${s?'Nada aqui ainda. Toque no + para escrever a primeira diretriz.':'Crie um assunto na coluna ao lado.'}</div>`);
+}
+
+async function save(changed=[],removed){
+  render(); status('Salvando…');
+  try{
+    if(isDefault){changed=topics;removed=null;isDefault=false}
+    for(const t of changed)await col.doc(t.id).set({name:t.name,order:t.order,icon:t.icon||'folder',subs:t.subs});
+    if(removed)await col.doc(removed).delete();
+    status('Salvo na nuvem');
+  }catch(e){status('Não salvou. Baixe um backup e recarregue.')}
+}
+function open(title,html,buttons){
+  dlg.onclose=null;
+  dlg.innerHTML=`<form method="dialog"><h3>${title}</h3>${html}<div class="row">${buttons}</div></form>`;
+  dlg.showModal(); return dlg.firstChild;
+}
+// salva enquanto a pessoa digita, e de novo ao fechar a janela
+function editor(title,name,text,apply,onDel,onUp,icon){
+  const pick=icon?`<div class="icons" role="radiogroup" aria-label="Ícone">${Object.keys(ICONS).map(k=>`<label title="${k}"><input type="radio" name="i" value="${k}" aria-label="${k}" ${k===icon?'checked':''}>${svg(k)}</label>`).join('')}</div>`:'';
+  const f=open(title,`<input name="n" maxlength="120" placeholder="${text===null?'Nome':'Título'}" aria-label="Nome" value="${esc(name)}">`+pick+(text===null?'':`<textarea name="x" placeholder="Diretriz" aria-label="Diretriz">${esc(text)}</textarea>`),
+    `${onDel?'<button type="button" class="del">Excluir</button>':''}${onUp?'<button type="button" class="up">Mover para cima</button>':''}<span class="note" role="status">Salva sozinho</span><button class="ok">Fechar</button>`);
+  let timer, gone=false, last=JSON.stringify([name,icon||text||'']);
+  const commit=()=>{clearTimeout(timer);if(gone)return;const x=icon?f.i.value:f.x?.value||'',n=f.n.value.trim()||(f.x&&x.trim()?'Sem título':'');
+    const now=JSON.stringify([n,x]);if(!n||now===last)return;last=now;save(apply(n,x))};
+  f.oninput=()=>{clearTimeout(timer);status('Salvando…');timer=setTimeout(commit,500)};
+  f.onsubmit=commit; dlg.onclose=()=>{commit()};
+  onpagehide=commit;
+  const end=fn=>{commit();gone=true;dlg.close();fn()};
+  const d=f.querySelector('.del'); if(d)d.onclick=()=>{if(!d.dataset.sure){d.dataset.sure=1;d.textContent='Confirmar exclusão';return}clearTimeout(timer);gone=true;dlg.close();onDel()};
+  const u=f.querySelector('.up'); if(u)u.onclick=()=>end(onUp);
+}
+function up(list,i){if(i>0)[list[i-1],list[i]]=[list[i],list[i-1]]}
+const byT=id=>topics.find(t=>t.id===id), byS=(t,s)=>byT(t).subs.find(x=>x.id===s);
+function editTopic(isNew){
+  const id=isNew?uid():T, t=byT(id), i=topics.indexOf(t);
+  editor(isNew?'Novo tópico':'Editar tópico',t?.name||'',null,(n,ic)=>{let o=byT(id);if(!o){o={id,order:Date.now(),subs:[]};topics.push(o);T=id;S=null}o.name=n;o.icon=ic;return[o]},
+    !isNew&&topics.length>1&&(()=>{topics.splice(topics.indexOf(byT(id)),1);save([],id)}),
+    !isNew&&i>0&&(()=>{up(topics,i);topics.forEach((x,k)=>x.order=k);save(topics)}), t?.icon||'folder');
+}
+function editSub(isNew){
+  const tid=T, id=isNew?uid():S, i=byT(tid).subs.findIndex(x=>x.id===id);
+  editor(isNew?'Novo assunto':'Editar assunto',isNew?'':byS(tid,id).name,null,n=>{let o=byS(tid,id);if(!o){o={id,blocks:[]};byT(tid).subs.push(o);S=id}o.name=n;return[byT(tid)]},
+    !isNew&&(()=>{byT(tid).subs.splice(i,1);save([byT(tid)])}),
+    !isNew&&i>0&&(()=>{up(byT(tid).subs,i);save([byT(tid)])}));
+}
+function editBlock(i){
+  const tid=T, sid=S, isNew=i<0, b=byS(tid,sid).blocks[i]; let k=isNew?byS(tid,sid).blocks.length:i;
+  editor(isNew?'Nova diretriz':'Editar diretriz',b?.title||'',b?.text||'',(title,text)=>{byS(tid,sid).blocks[k]={title,text};return[byT(tid)]},
+    !isNew&&(()=>{byS(tid,sid).blocks.splice(k,1);save([byT(tid)])}),
+    !isNew&&i>0&&(()=>{up(byS(tid,sid).blocks,k);save([byT(tid)])}));
+}
+const actions={
+  pickT:el=>{T=T===el.dataset.id?null:el.dataset.id;S=null;render()},
+  close2:()=>{T=S=null;render()}, close3:()=>{S=null;render()},
+  pickS:el=>{S=S===el.dataset.id?null:el.dataset.id;render();main.scrollLeft=main.scrollWidth},
+  newtopic:()=>editTopic(true), topic:()=>editTopic(),
+  newsub:()=>editSub(true), sub:()=>editSub(),
+  newblock:()=>editBlock(-1), block:el=>editBlock(+el.dataset.i),
+  backup:()=>{const f=open('Backup',`<p>Para guardar, copie o texto para um arquivo. Para restaurar, cole um backup aqui e toque em Restaurar.</p><textarea name="x" aria-label="Backup">${esc(JSON.stringify(topics))}</textarea>`,
+    `<button>Fechar</button>${ready?'<button type="button" class="ok">Restaurar</button>':''}`);
+    f.x.select(); const ok=f.querySelector('.ok'); if(ok)ok.onclick=()=>{dlg.close();try{const list=JSON.parse(f.x.value);if(!list.every(t=>/^[\w-]+$/.test(t.id)&&Array.isArray(t.subs)&&t.subs.every(s=>Array.isArray(s.blocks))))throw 0;
+      for(const t of list){const i=topics.findIndex(x=>x.id===t.id);i<0?topics.push(t):topics[i]=t}save(list)}catch(e){status('Backup inválido. Nada foi alterado.')}}}
+};
+main.onclick=e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;
+  if(!ready&&!['pickT','pickS','close2','close3','backup'].includes(a)){status('Edição indisponível: sem conexão com o salvamento.');return}
+  actions[a](el)};
+let w;addEventListener('resize',()=>{clearTimeout(w);w=setTimeout(render,150)});
+document.fonts?.ready.then(render);
+
+const sb=supabase.createClient('https://dkqpmkqaruuvqvypdxwm.supabase.co','sb_publishable_Y2R7pu6883dRBTyHvJlD2g_MvfqiuZn');
+let queue=Promise.resolve();
+const send=fn=>{const r=queue.then(async()=>{const {error}=await fn();if(error)throw error});queue=r.catch(()=>{});return r};
+col={doc:id=>({set:v=>send(()=>sb.from('topics').upsert({id,...v,updated_at:new Date().toISOString()},{onConflict:'user_id,id'})),delete:()=>send(()=>sb.from('topics').delete().eq('id',id))})};
+async function load(){
+  await queue;
+  const {data,error}=await sb.from('topics').select('id,name,icon,order,subs').order('order');
+  if(error){ready=false;status('Erro ao carregar. Recarregue a página.');return}
+  ready=true;isDefault=!data.length;topics=isDefault?structuredClone(defaults):data;render();status('Salvo na nuvem');
+}
+const login=$('#login'), lf=login.querySelector('form');
+let uidNow=null;
+sb.auth.onAuthStateChange((ev,session)=>{const u=session?.user.id||null;login.hidden=!!u;if(u===uidNow)return;uidNow=u;
+  if(u)setTimeout(load,0);else{topics=[];ready=false;T=S=null;dlg.close();render()}});
+sb.auth.getSession().then(({data})=>{login.hidden=!!data.session});
+let signup=false;
+const msg=t=>lf.querySelector('p').textContent=t;
+$('#mode').onclick=()=>{signup=!signup;lf.querySelector('button').textContent=signup?'Cadastrar':'Entrar';$('#mode').textContent=signup?'Já tenho conta':'Criar conta';lf.password.autocomplete=signup?'new-password':'current-password';msg('')};
+lf.onsubmit=async e=>{e.preventDefault();msg('Aguarde…');
+  const cred={email:lf.email.value,password:lf.password.value};
+  const {data,error}=signup?await sb.auth.signUp({...cred,options:{emailRedirectTo:location.origin+location.pathname}}):await sb.auth.signInWithPassword(cred);
+  if(error){msg(signup?'Não foi possível cadastrar: '+error.message:/not confirmed/i.test(error.message)?'Confirme seu e-mail antes de entrar.':'Não foi possível entrar. Confira e-mail e senha.');return}
+  lf.password.value='';msg(signup&&!data.session?'Se este e-mail ainda não tem conta, você receberá um link de confirmação.':'')};
+$('#out').onclick=()=>sb.auth.signOut();
+addEventListener('focus',()=>{if(uidNow&&!dlg.open)load()});
+</script>
+</body>
+</html>
